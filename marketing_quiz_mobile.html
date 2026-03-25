@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>マーケ用語クイズ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Space+Mono:wght@700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #14141f;
+    --surface2: #1c1c2e;
+    --border: #2a2a45;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #f59e0b;
+    --correct: #10b981;
+    --wrong: #ef4444;
+    --text: #e8eaf0;
+    --text-muted: #5a6070;
+    --text-dim: #8892a4;
+    /* iPhone SE safe area */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html { font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', -apple-system, 'Hiragino Kaku Gothic ProN', sans-serif;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+    /* Prevent iOS bounce overscroll on bg */
+    overscroll-behavior: none;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 40% at 10% 5%, rgba(124,58,237,0.10) 0%, transparent 55%),
+      radial-gradient(ellipse 60% 50% at 90% 95%, rgba(6,182,212,0.07) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── Layout ─── */
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 72px);
+  }
+
+  /* ─── Header ─── */
+  .header {
+    text-align: center;
+    padding: 20px 0 18px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 8px;
+  }
+
+  .header h1 {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #fff 30%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ─── Progress ─── */
+  .progress-wrap {
+    background: var(--surface2);
+    border-radius: 99px;
+    height: 5px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.35s cubic-bezier(.4,0,.2,1);
+    will-change: width;
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 16px;
+  }
+
+  .score-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    white-space: nowrap;
+  }
+
+  /* ─── Question card ─── */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 16px 18px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .question-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .q-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .q-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .q-type-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--surface2);
+    color: var(--text-muted);
+  }
+
+  .q-category {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid;
+  }
+
+  .cat-sns        { color: var(--accent2);  border-color: rgba(6,182,212,0.35);   background: rgba(6,182,212,0.07); }
+  .cat-influencer { color: #a78bfa;          border-color: rgba(167,139,250,0.35); background: rgba(167,139,250,0.07); }
+  .cat-ad         { color: var(--accent3);  border-color: rgba(245,158,11,0.35);  background: rgba(245,158,11,0.07); }
+  .cat-web        { color: #34d399;          border-color: rgba(52,211,153,0.35);  background: rgba(52,211,153,0.07); }
+  .cat-metrics    { color: #f87171;          border-color: rgba(248,113,113,0.35); background: rgba(248,113,113,0.07); }
+
+  .question-text {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.75;
+    color: var(--text);
+    word-break: break-all;
+  }
+
+  /* ─── Answer area ─── */
+  .answer-area { margin-bottom: 14px; }
+
+  .choices { display: flex; flex-direction: column; gap: 9px; }
+
+  .choice-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    /* Bigger tap target for mobile */
+    padding: 13px 14px;
+    color: var(--text);
+    font-family: 'Noto Sans JP', -apple-system, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    /* Minimum 44px tap height */
+    min-height: 44px;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    line-height: 1.5;
+  }
+
+  /* Active state for touch */
+  .choice-btn:active:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(124,58,237,0.12);
+  }
+
+  .choice-btn.selected { border-color: var(--accent);  background: rgba(124,58,237,0.14); }
+  .choice-btn.correct  { border-color: var(--correct); background: rgba(16,185,129,0.12); color: #6ee7b7; }
+  .choice-btn.wrong    { border-color: var(--wrong);   background: rgba(239,68,68,0.10);  color: #fca5a5; }
+  .choice-btn:disabled { cursor: default; }
+
+  .choice-label {
+    width: 24px; height: 24px;
+    min-width: 24px;
+    background: var(--border);
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .choice-text { flex: 1; }
+
+  /* Text input */
+  .text-input-wrap { display: flex; flex-direction: column; gap: 8px; }
+
+  .text-answer {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'Noto Sans JP', -apple-system, sans-serif;
+    /* iOS default font size 16px prevents auto-zoom */
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .text-answer:focus { border-color: var(--accent); }
+  .text-answer:disabled { opacity: 0.7; }
+
+  .hint-text {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ─── Feedback ─── */
+  .feedback {
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 14px;
+    font-size: 13px;
+    line-height: 1.8;
+    display: none;
+    animation: fadeUp 0.25s ease;
+    word-break: break-all;
+  }
+
+  .feedback.show-correct {
+    background: rgba(16,185,129,0.09);
+    border: 1px solid rgba(16,185,129,0.3);
+    display: block;
+  }
+
+  .feedback.show-wrong {
+    background: rgba(239,68,68,0.07);
+    border: 1px solid rgba(239,68,68,0.25);
+    display: block;
+  }
+
+  .feedback.show-info {
+    background: rgba(6,182,212,0.07);
+    border: 1px solid rgba(6,182,212,0.25);
+    display: block;
+  }
+
+  .feedback-title {
+    font-weight: 900;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  .show-correct .feedback-title { color: var(--correct); }
+  .show-wrong   .feedback-title { color: var(--wrong); }
+  .show-info    .feedback-title { color: var(--accent2); }
+
+  .answer-reveal { color: var(--accent2); font-weight: 700; }
+
+  /* ─── Buttons ─── */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 0;
+    height: 50px; /* Large tap target */
+    border-radius: 12px;
+    font-family: 'Noto Sans JP', -apple-system, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.15s;
+    border: none;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn:active { opacity: 0.85; transform: scale(0.98); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9f67fa);
+    color: white;
+  }
+
+  .btn-next {
+    background: linear-gradient(135deg, var(--accent2), #3b82f6);
+    color: white;
+    display: none;
+  }
+
+  .btn-next.show { display: flex; }
+
+  /* ─── Results ─── */
+  .results {
+    display: none;
+    text-align: center;
+    padding: 32px 8px;
+    animation: fadeUp 0.4s ease;
+  }
+
+  .results.show { display: block; }
+
+  .results-score {
+    font-family: 'Space Mono', monospace;
+    font-size: 80px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .results-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .rank-message {
+    font-size: 18px;
+    font-weight: 900;
+    margin-bottom: 24px;
+    line-height: 1.4;
+  }
+
+  .results-breakdown {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 16px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+
+  .breakdown-title {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 14px;
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .breakdown-row:last-child { border-bottom: none; }
+
+  .breakdown-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent2);
+  }
+
+  /* ─── Bottom safe-area padding helper ─── */
+  .btn-row-sticky {
+    position: sticky;
+    bottom: calc(var(--safe-bottom) + 8px);
+  }
+
+  /* ─── Animations ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .quiz-section { animation: fadeUp 0.25s ease; }
+
+  /* ─── Footer ─── */
+  .footer {
+    text-align: center;
+    margin-top: 28px;
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    padding-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-label">Daily Quiz · SNS &amp; Mktg</div>
+    <h1>マーケ用語トレーニング</h1>
+  </div>
+
+  <div id="quizSection" class="quiz-section">
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    </div>
+    <div class="progress-info">
+      <span id="progressText">1 / 50</span>
+      <span class="score-badge" id="scoreBadge">正解 0 / 0</span>
+    </div>
+
+    <div class="question-card">
+      <div class="q-meta">
+        <span class="q-number" id="qNumber">Q.1</span>
+        <span class="q-type-badge" id="qTypeBadge">選択式</span>
+        <span id="qCategory" class="q-category cat-sns">SNS</span>
+      </div>
+      <div class="question-text" id="questionText"></div>
+    </div>
+
+    <div class="answer-area" id="answerArea"></div>
+
+    <div class="feedback" id="feedback">
+      <div class="feedback-title" id="feedbackTitle"></div>
+      <div id="feedbackBody"></div>
+    </div>
+
+    <div class="btn-row btn-row-sticky">
+      <button class="btn btn-primary" id="submitBtn" onclick="submitAnswer()">回答する</button>
+      <button class="btn btn-next" id="nextBtn" onclick="nextQuestion()">次へ →</button>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-score" id="finalScore"></div>
+    <div class="results-label" id="finalLabel"></div>
+    <div class="rank-message" id="rankMessage"></div>
+    <div class="results-breakdown">
+      <div class="breakdown-title">カテゴリ別結果</div>
+      <div id="breakdownRows"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;height:52px" onclick="restartQuiz()">もう一度挑戦する</button>
+  </div>
+
+  <div class="footer" id="footerDate"></div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  {cat:'SNS',type:'choice',q:'Instagramのアルゴリズムがリーチしやすくするとされるコンテンツ形式はどれか？',choices:['静止画投稿','リール（Reels）','ストーリーズ','IGTV'],ans:1,ex:'Instagramはリールを最優先で拡散させる傾向があり、新規フォロワー獲得に最も有効とされている。'},
+  {cat:'SNS',type:'choice',q:'Twitterのエンゲージメント率の計算式として正しいのはどれか？',choices:['(いいね＋RT＋返信)÷インプレッション×100','クリック数÷フォロワー数×100','リツイート数÷いいね数×100','フォロワー増加数÷投稿数×100'],ans:0,ex:'エンゲージメント率はインタラクション総数をインプレッションで割った比率。'},
+  {cat:'SNS',type:'write',q:'Instagramで「保存数」が重視される理由を一言で説明せよ。',ans:'保存はアルゴリズムが最も価値の高いエンゲージメントと判断するため',ex:'保存はコンテンツの質を示す強いシグナルとして扱われ、リーチ拡大に直結する。'},
+  {cat:'SNS',type:'choice',q:'「シャドウバン」とはどういう状態か？',choices:['アカウントが凍結される','投稿が検索・ハッシュタグに表示されにくくなる','フォロワーが急減する','広告配信が停止される'],ans:1,ex:'プラットフォームが明示せずに投稿の露出を制限するペナルティ的状態。'},
+  {cat:'SNS',type:'choice',q:'TikTokの「おすすめフィード（FYP）」に乗りやすい要素はどれか？',choices:['高フォロワー数','視聴完了率の高さ','ハッシュタグの多さ','投稿頻度'],ans:1,ex:'TikTokアルゴリズムは視聴完了率・リプレイ率・コメント率を重視する。'},
+  {cat:'SNS',type:'write',q:'「UGC」とは何の略か？',ans:'User Generated Content（ユーザー生成コンテンツ）',ex:'一般ユーザーが自発的に作成・投稿するコンテンツ。ブランドへの信頼度向上に有効。'},
+  {cat:'SNS',type:'choice',q:'Instagramのブランドコンテンツ広告の特徴として正しいのはどれか？',choices:['企業アカウントからのみ配信','クリエイターの投稿を広告として配信できる','有料タイアップラベルが出ない','ストーリーズのみ対応'],ans:1,ex:'クリエイターの投稿をそのまま広告素材として使えるため、自然な訴求が可能。'},
+  {cat:'SNS',type:'choice',q:'「エコーチェンバー」とはSNS上でどんな現象か？',choices:['フォロワーが急増する現象','似た意見ばかりが強化される閉じた情報環境','投稿が突然バズる現象','アルゴリズムが投稿を抑制する現象'],ans:1,ex:'同質の意見が増幅・反響し、異なる意見に触れにくくなる構造的問題。'},
+  {cat:'SNS',type:'write',q:'「リーチ」と「インプレッション」の違いを説明せよ。',ans:'リーチは見たユニークユーザー数、インプレッションは表示回数（重複含む）',ex:'同一ユーザーが3回見た場合、リーチ=1・インプレッション=3。'},
+  {cat:'SNS',type:'choice',q:'Instagramストーリーズの表示有効期間は？',choices:['12時間','24時間','48時間','72時間'],ans:1,ex:'ストーリーズは投稿から24時間後に自動的に非表示になる。'},
+  {cat:'インフルエンサー',type:'choice',q:'「マイクロインフルエンサー」のフォロワー数の一般的な定義はどれか？',choices:['100〜1,000人','1,000〜10万人','10万〜100万人','100万人以上'],ans:1,ex:'一般的に1,000〜10万人程度をマイクロと定義。エンゲージメント率が高い傾向がある。'},
+  {cat:'インフルエンサー',type:'write',q:'「ステマ」とは何か？また法的にどう扱われているか？',ans:'ステルスマーケティング。広告と隠した宣伝。2023年10月から景品表示法で規制対象',ex:'2023年10月より日本でもステマ規制が景表法に基づき施行。PR表記義務がある。'},
+  {cat:'インフルエンサー',type:'choice',q:'インフルエンサー施策における「エンゲージメント率」の計算式は？',choices:['フォロワー数÷投稿数','(いいね+コメント)÷フォロワー数×100','リーチ数÷インプレッション数','保存数÷いいね数'],ans:1,ex:'エンゲージメント率はフォロワーベースで算出するのが一般的。業界平均は2〜5%程度。'},
+  {cat:'インフルエンサー',type:'choice',q:'フォロワー購入アカウントを見抜くのに有効な指標はどれか？',choices:['投稿頻度','フォロワー数に対するエンゲージメント率の低さ','投稿のいいね数','アカウント作成日'],ans:1,ex:'フォロワー数は多くてもエンゲージメントが極端に低い場合、フォロワー購入が疑われる。'},
+  {cat:'インフルエンサー',type:'write',q:'「ナノインフルエンサー」の特徴を述べよ。',ans:'フォロワー1,000人前後の超小規模。コミュニティとの距離が近く信頼性が高い',ex:'ニッチなターゲットへのリーチや口コミ信頼度において高い効果を発揮することが多い。'},
+  {cat:'インフルエンサー',type:'choice',q:'「ホワイトリスト広告」とは何か？',choices:['ブラックリスト解除した広告手法','クリエイターのアカウントを使って企業が広告配信する手法','ターゲットを限定した広告','承認済みインフルエンサー一覧'],ans:1,ex:'クリエイターのInstagramアカウントを通じて広告配信する手法。自然な投稿に見えるため高い効果がある。'},
+  {cat:'インフルエンサー',type:'choice',q:'インフルエンサー選定時に最も重視すべき指標は一般的にどれか？',choices:['フォロワー数','エンゲージメント率','投稿頻度','アカウント年齢'],ans:1,ex:'フォロワー数よりエンゲージメント率がROI予測に有効。'},
+  {cat:'インフルエンサー',type:'write',q:'「インサイト」をインフルエンサーに提出させる目的は何か？',ans:'リーチ数・インプレッション・エンゲージメントなど実績データを検証するため',ex:'フォロワー属性（年齢・性別・地域）の確認にも使われ、ターゲット適合性の判断材料となる。'},
+  {cat:'インフルエンサー',type:'choice',q:'「PR」「広告」表記が義務付けられる投稿はどれか？',choices:['企業から製品の提供を受けた投稿','友人からのプレゼントのレビュー','自腹で購入した商品の感想','企業への応募目的の投稿'],ans:0,ex:'報酬・無償提供・値引きなど経済的対価があるすべての場合に明示義務がある（景表法）。'},
+  {cat:'インフルエンサー',type:'choice',q:'「メガインフルエンサー」のフォロワー数の一般的な定義はどれか？',choices:['5万人以上','10万人以上','50万人以上','100万人以上'],ans:3,ex:'100万人以上をメガ、10〜100万人をマクロ、1万〜10万をミドルと区分するのが一般的。'},
+  {cat:'広告',type:'choice',q:'「CPM」とは何の略か？',choices:['Cost Per Month','Cost Per Mille（1,000インプレッション単価）','Click Per Minute','Cost Per Message'],ans:1,ex:'CPM = 広告費 ÷ インプレッション数 × 1000。認知目的キャンペーンでよく使われる。'},
+  {cat:'広告',type:'write',q:'「ROAS」とは何か？計算式も答えよ。',ans:'Return On Advertising Spend。広告費用対効果。計算式: 売上÷広告費×100（%）',ex:'ROAS 300%なら広告費1円につき3円の売上。ECサイトで頻用される指標。'},
+  {cat:'広告',type:'choice',q:'「リターゲティング広告」の仕組みとして正しいのはどれか？',choices:['新規ユーザーに広告を出す手法','過去にサイトを訪問したユーザーに再度広告を表示する手法','SNSフォロワーに広告を配信する手法','動画広告だけを対象とした手法'],ans:1,ex:'Cookieやピクセルを使って訪問済みユーザーを追跡し、再訪問・購買を促す手法。'},
+  {cat:'広告',type:'write',q:'「ネイティブ広告」とは何か？',ans:'コンテンツの自然な流れに溶け込む形式の広告。記事広告やSNSフィード広告など',ex:'バナー広告と異なり、ユーザー体験を阻害しにくいため高いCTRが期待できる。'},
+  {cat:'広告',type:'choice',q:'Google広告の「品質スコア」に影響しない要素はどれか？',choices:['予想CTR','広告の関連性','ランディングページの品質','広告予算の多さ'],ans:3,ex:'品質スコアは予算ではなく、広告とキーワードの関連性・CTR・LPの質で決まる。'},
+  {cat:'広告',type:'write',q:'「フリークエンシー」とは何か？',ans:'同一ユーザーへの広告表示回数（頻度）',ex:'過剰なフリークエンシーは広告疲れ（アドファティーグ）を引き起こす。上限設定が重要。'},
+  {cat:'広告',type:'choice',q:'Metaの「ルックアライクオーディエンス（LAL）」とは何か？',choices:['既存顧客と似た特徴を持つ新規ユーザーへのターゲティング','既存フォロワーへの再ターゲティング','特定キーワードで検索したユーザーへの配信','地域・年齢を絞ったターゲティング'],ans:0,ex:'シードオーディエンスをもとにAIが類似ユーザーを抽出する高精度な手法。'},
+  {cat:'広告',type:'choice',q:'「ビュースルーコンバージョン」とは何か？',choices:['広告クリック後のCV','広告を見た後（クリックなし）に一定期間内にCVした数','動画を最後まで視聴したユーザーのCV','SNSシェア経由のCV'],ans:1,ex:'クリックしなくても広告表示が購買に影響しうることを示す指標。認知貢献の計測に使う。'},
+  {cat:'広告',type:'choice',q:'「プログラマティック広告」の特徴はどれか？',choices:['手動で広告枠を交渉・購入する','リアルタイム入札（RTB）でAIが自動的に広告枠を購入する','テレビ・雑誌への広告出稿','固定費用で広告枠を確保する'],ans:1,ex:'DSP・SSP・DMPを組み合わせたリアルタイム入札システム。人的工数を削減しながら精度高く配信できる。'},
+  {cat:'広告',type:'write',q:'「ランディングページ最適化（LPO）」とは何か？',ans:'広告から流入したユーザーのCVR向上を目的に、LPのデザイン・コピー・構成を改善すること',ex:'A/Bテスト・ヒートマップ分析・ユーザーインタビューが主な手法。'},
+  {cat:'広告',type:'choice',q:'「CPC（クリック単価）」の計算式はどれか？',choices:['広告費÷クリック数','クリック数÷広告費','売上÷クリック数','広告費÷コンバージョン数'],ans:0,ex:'CPC = 広告費 ÷ クリック数。低いほど効率的にトラフィックを獲得できている。'},
+  {cat:'広告',type:'choice',q:'「アドベリフィケーション」の目的はどれか？',choices:['広告のクリエイティブ制作','ブランドセーフティや広告詐欺対策','広告のA/Bテスト実施','ターゲティング精度の向上'],ans:1,ex:'不正インプレッション（ボット）・ブランドセーフティ・ビューアビリティの3点を検証する。'},
+  {cat:'Webメディア',type:'choice',q:'「直帰率」の定義として正しいのはどれか？',choices:['ページを読まずに戻ったユーザーの割合','1ページのみ閲覧してサイトを離れたセッションの割合','30秒未満しか滞在しなかった割合','エラーページに到達した割合'],ans:1,ex:'直帰率はSEOに影響するとされるが、コンテンツの性質によっては高くても問題ない場合もある。'},
+  {cat:'Webメディア',type:'write',q:'「SEO」と「SEM」の違いを説明せよ。',ans:'SEOは自然検索最適化（無料）。SEMは検索エンジンを使ったマーケティング全般で広告（リスティング）を含む',ex:'SEM = SEO + リスティング広告。SEMの方が上位概念。'},
+  {cat:'Webメディア',type:'choice',q:'「EAT（E-E-A-T）」のGoogleにおける意味はどれか？',choices:['Exposure, Action, Timing','Experience, Expertise, Authoritativeness, Trustworthiness','Engagement, Awareness, Traffic','Efficiency, Accuracy, Transparency'],ans:1,ex:'E-E-ATはGoogleの品質評価基準。特にYMYL（健康・金融等）分野で重要視される。'},
+  {cat:'Webメディア',type:'write',q:'「カニバリゼーション」とはSEOにおいて何か？',ans:'自社の複数ページが同じキーワードで競合し、評価が分散する状態',ex:'解決策はページ統合・canonicalタグ・内部リンク整理など。'},
+  {cat:'Webメディア',type:'choice',q:'「ファーストパーティデータ」とは何か？',choices:['Googleから提供されるデータ','自社が直接収集したユーザーデータ','第三者が収集してDSPで購入するデータ','SNSプラットフォームのデータ'],ans:1,ex:'Cookie規制強化により、ファーストパーティデータの重要性が急速に高まっている。'},
+  {cat:'Webメディア',type:'choice',q:'「Core Web Vitals」に含まれる指標はどれか？',choices:['ページビュー数','LCP（最大コンテンツの描画時間）','直帰率','ドメインオーソリティ'],ans:1,ex:'Core Web VitalsはLCP・FID（INP）・CLSの3指標。Googleの検索ランキング要因に含まれる。'},
+  {cat:'Webメディア',type:'choice',q:'「オウンドメディア」「アーンドメディア」「ペイドメディア」を合わせた概念は？',choices:['PESO','TOFU','AARRR','POEM'],ans:3,ex:'POEM（Paid・Owned・Earned Media）はトリプルメディアとも呼ばれる統合的なメディア整理の枠組み。'},
+  {cat:'Webメディア',type:'write',q:'「ホワイトペーパー」とはBtoBマーケティングにおいて何か？',ans:'専門的な情報・調査レポートをまとめた資料。リード獲得のために無料配布することが多い',ex:'ゲーテッドコンテンツ（メール登録必須）として活用され、MA連携に適している。'},
+  {cat:'指標・KPI',type:'write',q:'「LTV（ライフタイムバリュー）」とは何か？',ans:'顧客が生涯を通じて企業にもたらす利益の総額',ex:'LTV向上はリピート施策・アップセル・解約防止が鍵。CPAとの比較で広告投資判断に使う。'},
+  {cat:'指標・KPI',type:'choice',q:'「NPS（ネットプロモータースコア）」は何を測るか？',choices:['SNSのシェア数','顧客の推奨意向度','広告のクリック率','コンバージョン率'],ans:1,ex:'「このブランドを友人に勧めますか？」という問いへの回答で計測。顧客ロイヤルティの指標。'},
+  {cat:'指標・KPI',type:'choice',q:'「CPA」とは何の略か？',choices:['Cost Per Action（1件あたりの獲得コスト）','Click Per Advertisement','Cost Per Audience','Channel Performance Analysis'],ans:0,ex:'CPA = 広告費 ÷ コンバージョン数。低いほど効率的な広告運用と言える。'},
+  {cat:'指標・KPI',type:'write',q:'「CPE（Cost Per Engagement）」とは何か？',ans:'エンゲージメント1件あたりの広告コスト。いいね・コメント・保存1件にかかった費用',ex:'SNS広告の効果測定指標の一つ。ブランドへの能動的な接触コストを示す。'},
+  {cat:'指標・KPI',type:'choice',q:'「ROAS」と「ROI」の違いとして正しいのはどれか？',choices:['ROASは売上ベース、ROIは利益ベースで計算する','ROIは売上ベース、ROASは利益ベース','両者は全く同じ指標','ROASはSNS専用、ROIはWeb専用'],ans:0,ex:'ROAS=売上/広告費。ROI=(利益-投資額)/投資額×100。コスト構造によって使い分ける。'},
+  {cat:'指標・KPI',type:'choice',q:'「CTR（クリック率）」の計算式はどれか？',choices:['クリック数÷インプレッション数×100','クリック数÷コンバージョン数','売上÷クリック数','インプレッション数÷フォロワー数'],ans:0,ex:'CTR = クリック数 ÷ インプレッション数 × 100。一般的にバナーは0.1〜0.5%程度。'},
+  {cat:'指標・KPI',type:'write',q:'「アトリビューション」とはマーケティングにおいて何を指すか？',ans:'複数の接触ポイントのどれがコンバージョンに貢献したかを評価・配分すること',ex:'ラストクリック・ファーストクリック・線形・データドリブンなどのモデルがある。'},
+  {cat:'指標・KPI',type:'choice',q:'「チャーンレート（解約率）」を下げることで最も直接的に向上する指標は？',choices:['CPM','LTV','CTR','ROAS'],ans:1,ex:'チャーン低下→顧客継続期間延長→LTV向上。SaaSやサブスク型ビジネスで特に重要。'},
+  {cat:'指標・KPI',type:'choice',q:'「ビューアビリティ」とは何か？',choices:['動画の再生完了率','広告がユーザーの画面に実際に表示された割合','クリックされた広告の割合','モバイルでの表示率'],ans:1,ex:'IABの基準では、ディスプレイ広告はピクセルの50%以上が1秒以上表示された場合にビューアブルとされる。'},
+  {cat:'SNS',type:'choice',q:'「ソーシャルリスニング」とは何か？',choices:['SNSでの口コミ・言及をモニタリングし分析する手法','インフルエンサーに製品を聞いてもらう施策','SNS上での広告配信手法','フォロワーへのアンケート実施'],ans:0,ex:'ブランド名・競合・業界ワードをモニタリングして市場動向やレピュテーション管理に活用。'},
+  {cat:'SNS',type:'write',q:'「オーガニックリーチ」とは何か？また近年の傾向を述べよ。',ans:'広告費を使わない自然な投稿のリーチ。近年はアルゴリズム変化により低下傾向',ex:'Facebookのオーガニックリーチはピーク時から大幅に低下。有料配信との組み合わせが必須になっている。'},
+  {cat:'広告',type:'write',q:'「クリエイティブ疲弊（アドファティーグ）」とは何か？対策も述べよ。',ans:'同じ広告クリエイティブを繰り返し表示することでCTR・CVRが低下する現象。対策はクリエイティブのローテーション・定期更新',ex:'特にSNS広告はフリークエンシーが上がりやすく、2〜3週間でクリエイティブを刷新するのが一般的。'},
+  {cat:'Webメディア',type:'choice',q:'「クッキーレス」対応として有効でないのはどれか？',choices:['ファーストパーティデータの蓄積','コンテキストターゲティングの活用','サードパーティCookieの大量購入','メールマーケティングの強化'],ans:2,ex:'サードパーティCookieは段階的に廃止が進んでいるため、依存することはリスク。'},
+  {cat:'指標・KPI',type:'write',q:'「CVR（コンバージョン率）」の計算式と改善アプローチを述べよ。',ans:'CVR = コンバージョン数 ÷ クリック数 × 100。改善にはLPO・A/Bテスト・UX改善が有効',ex:'CVRを上げるとCPAを下げられる。広告効率の改善はCVRとCPCの両面から取り組む必要がある。'},
+];
+
+let questions=[], current=0, score=0, answered=false, userAnswer=null;
+let categoryStats={};
+
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function generateSession(){
+  let pool=[...ALL_QUESTIONS];
+  while(pool.length<50)pool=[...pool,...ALL_QUESTIONS];
+  questions=shuffle(pool).slice(0,50);
+  categoryStats={};
+  questions.forEach(q=>{
+    if(!categoryStats[q.cat])categoryStats[q.cat]={total:0,correct:0};
+    categoryStats[q.cat].total++;
+  });
+}
+
+function renderQuestion(){
+  const q=questions[current];
+  answered=false; userAnswer=null;
+
+  const pct=(current/50)*100;
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progressText').textContent=`${current+1} / 50`;
+  document.getElementById('scoreBadge').textContent=`正解 ${score} / ${current}`;
+  document.getElementById('qNumber').textContent=`Q.${current+1}`;
+  document.getElementById('qTypeBadge').textContent=q.type==='choice'?'選択式':'記述式';
+
+  const catEl=document.getElementById('qCategory');
+  catEl.textContent=q.cat;
+  const cls={'SNS':'cat-sns','インフルエンサー':'cat-influencer','広告':'cat-ad','Webメディア':'cat-web','指標・KPI':'cat-metrics'}[q.cat]||'cat-sns';
+  catEl.className='q-category '+cls;
+
+  document.getElementById('questionText').textContent=q.q;
+
+  const area=document.getElementById('answerArea');
+  if(q.type==='choice'){
+    area.innerHTML=`<div class="choices">${q.choices.map((c,i)=>`
+      <button class="choice-btn" onclick="selectChoice(${i})" id="choice${i}">
+        <span class="choice-label">${'ABCD'[i]}</span>
+        <span class="choice-text">${c}</span>
+      </button>`).join('')}</div>`;
+  } else {
+    area.innerHTML=`<div class="text-input-wrap">
+      <textarea class="text-answer" id="textAnswer" rows="3" placeholder="回答を入力してください..."></textarea>
+      <div class="hint-text">※ 記述式は回答後に模範解答を確認してください</div>
+    </div>`;
+  }
+
+  const fb=document.getElementById('feedback');
+  fb.className='feedback';
+  document.getElementById('submitBtn').style.display='flex';
+  const nb=document.getElementById('nextBtn');
+  nb.className='btn btn-next';
+  nb.textContent=current<49?'次へ →':'結果を見る';
+}
+
+function selectChoice(idx){
+  if(answered)return;
+  userAnswer=idx;
+  document.querySelectorAll('.choice-btn').forEach((b,i)=>{
+    b.classList.toggle('selected',i===idx);
+  });
+}
+
+function submitAnswer(){
+  if(answered)return;
+  const q=questions[current];
+  if(q.type==='choice'){
+    if(userAnswer===null){alert('選択肢を選んでください。');return;}
+    answered=true;
+    const ok=userAnswer===q.ans;
+    if(ok){score++;categoryStats[q.cat].correct++;}
+    document.querySelectorAll('.choice-btn').forEach((b,i)=>{
+      b.disabled=true;
+      if(i===q.ans)b.classList.add('correct');
+      else if(i===userAnswer&&!ok)b.classList.add('wrong');
+    });
+    showFeedback(ok,q);
+  } else {
+    answered=true;
+    const ta=document.getElementById('textAnswer');
+    if(ta)ta.disabled=true;
+    showFeedback(null,q);
+  }
+  document.getElementById('submitBtn').style.display='none';
+  document.getElementById('nextBtn').classList.add('show');
+  // Scroll feedback into view
+  setTimeout(()=>{
+    document.getElementById('feedback').scrollIntoView({behavior:'smooth',block:'nearest'});
+  },200);
+}
+
+function showFeedback(ok,q){
+  const fb=document.getElementById('feedback');
+  const title=document.getElementById('feedbackTitle');
+  const body=document.getElementById('feedbackBody');
+  if(ok===null){
+    fb.className='feedback show-info';
+    title.textContent='📖 模範解答';
+    body.innerHTML=`<span class="answer-reveal">${q.ans}</span><br><br>${q.ex}`;
+  } else if(ok){
+    fb.className='feedback show-correct';
+    title.textContent='✓ 正解！';
+    body.innerHTML=q.ex;
+  } else {
+    fb.className='feedback show-wrong';
+    title.textContent='✗ 不正解';
+    body.innerHTML=`正解：<span class="answer-reveal">${q.choices[q.ans]}</span><br><br>${q.ex}`;
+  }
+}
+
+function nextQuestion(){
+  current++;
+  if(current>=50){showResults();}
+  else{renderQuestion();window.scrollTo({top:0,behavior:'smooth'});}
+}
+
+function showResults(){
+  document.getElementById('quizSection').style.display='none';
+  const r=document.getElementById('results');
+  r.classList.add('show');
+  const choiceQs=questions.filter(q=>q.type==='choice');
+  const pct=Math.round((score/choiceQs.length)*100);
+  document.getElementById('finalScore').textContent=pct+'%';
+  document.getElementById('finalLabel').textContent=`選択式 ${score} / ${choiceQs.length} 問正解`;
+  const ranks=[[90,'🏆 マーケ用語マスター！'],[70,'💪 かなり詳しいですね！'],[50,'📚 もう一息！反復で定着させましょう'],[0,'🌱 今日の学びがスタートライン！']];
+  document.getElementById('rankMessage').textContent=ranks.find(([t])=>pct>=t)[1];
+  document.getElementById('breakdownRows').innerHTML=Object.entries(categoryStats).map(([cat,s])=>`
+    <div class="breakdown-row"><span>${cat}</span><span class="breakdown-val">${s.correct} / ${s.total}</span></div>`).join('');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function restartQuiz(){
+  current=0;score=0;
+  generateSession();
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('quizSection').style.display='block';
+  renderQuestion();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Footer date
+const n=new Date();
+document.getElementById('footerDate').textContent=
+  `Generated: ${n.getFullYear()}/${String(n.getMonth()+1).padStart(2,'0')}/${String(n.getDate()).padStart(2,'0')} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+
+generateSession();
+renderQuestion();
+</script>
+</body>
+</html>
